@@ -1,0 +1,61 @@
+---
+alwaysApply: true
+---
+## 🖼️ Components
+
+### 1. Card Preview
+- Built with `Card`, `CardHeader`, `CardContent`.  
+- Cover photo: `w-full rounded-t-2xl`.  
+- Profile picture: `rounded-full w-16 h-16`.  
+- Company badge CTA:  
+<span className="bg-primary text-white rounded-md px-3 py-1"> Park Realty </span> ```
+2. Stepper Navigation
+Three steps: Customize → Create Account → Get Card.
+
+Active step: bg-teal-500 text-white.
+
+Inactive step: bg-neutral-200 text-neutral-600.
+
+3. Form Inputs
+Use Input, Textarea, Select from shadcn.
+
+Rounded with rounded-lg border border-neutral-300.
+
+Add icons from lucide-react for fields (email, phone, LinkedIn, etc).
+
+4. Upload Buttons
+Layout: dashed border containers.
+
+Example:
+
+php-template
+Copy code
+<div className="border-2 border-dashed border-neutral-300 rounded-xl p-4 hover:border-primary">
+  + Upload Logo
+</div>
+5. Social / Contact Buttons
+Grid layout with 5–6 per row.
+
+Style:
+
+php-template
+Copy code
+<Button variant="outline" size="lg" className="rounded-xl hover:bg-primary/10 hover:border-primary hover:text-primary">
+  <LinkedinIcon />
+</Button>
+6. Action Buttons
+Primary CTA:
+
+mathematica
+Copy code
+<Button className="bg-primary hover:bg-primary/90 text-white rounded-xl px-6 py-3">
+  Next
+</Button>
+Secondary CTA → variant="outline" with neutral border.
+
+📱 Responsive Behavior
+Desktop (≥1024px): Split layout → left preview w-[350px], right form flex-1.
+
+Tablet (≥768px): Stack vertically, preview above form.
+
+Mobile (<768px): Collapse stepper into top nav, preview first then form.
