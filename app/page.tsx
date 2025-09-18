@@ -39,6 +39,9 @@ export default function Home() {
               <Button variant="ghost" size="sm" asChild>
                 <a href="/login">Sign In</a>
               </Button>
+              <Button variant="outline" size="sm" asChild>
+                <a href="/signup">Sign Up</a>
+              </Button>
               <Button size="sm" asChild>
                 <a href="/create">Get Started</a>
               </Button>

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Navigation } from "@/components/navigation";
+import ProtectedRoute from "@/components/ProtectedRoute";
 import { 
   Plus, 
   Search, 
@@ -29,11 +30,25 @@ import {
   ChevronRight
 } from "lucide-react";
 import Link from "next/link";
+import { useAuth } from "@/lib/auth-context";
 
 export default function Dashboard() {
+  const { user, logout, logoutAll } = useAuth();
+
+  const handleLogout = async () => {
+    await logout();
+  };
+
+  const handleLogoutAll = async () => {
+    if (confirm('Are you sure you want to logout from all devices? This will end all active sessions.')) {
+      await logoutAll();
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-background">
-      <Navigation currentPage="dashboard" />
+    <ProtectedRoute>
+      <div className="min-h-screen bg-background">
+        <Navigation currentPage="dashboard" />
       
       {/* Main Content */}
       <div className="pt-16">
@@ -42,12 +57,20 @@ export default function Dashboard() {
           <div className="px-6 py-4">
             <div className="flex justify-between items-center">
               <div>
-                <h1 className="text-2xl font-bold text-primary">My Cards</h1>
+                <h1 className="text-2xl font-bold text-primary">Welcome back, {user?.first_name}!</h1>
                 <p className="text-muted-foreground">Manage your digital business cards</p>
               </div>
               <div className="flex items-center space-x-4">
                 <Button variant="outline" size="icon">
                   <Bell className="w-5 h-5" />
+                </Button>
+                <Button variant="outline" onClick={handleLogout}>
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Logout
+                </Button>
+                <Button variant="outline" onClick={handleLogoutAll} className="text-red-600 hover:text-red-700">
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Logout All Devices
                 </Button>
               </div>
             </div>
@@ -302,6 +325,7 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </ProtectedRoute>
   );
 }

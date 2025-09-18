@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -9,9 +10,12 @@ import {
   Eye, 
   EyeOff,
   ArrowLeft,
-  Chrome
+  Chrome,
+  AlertCircle,
+  CheckCircle
 } from "lucide-react";
 import Link from "next/link";
+import { useAuth } from "@/lib/auth-context";
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
@@ -19,27 +23,65 @@ export default function LoginPage() {
     email: "",
     password: ""
   });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  
+  const { login, isAuthenticated, isLoading } = useAuth();
+  const router = useRouter();
+
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (isAuthenticated && !isLoading) {
+      router.push('/dashboard');
+    }
+  }, [isAuthenticated, isLoading, router]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
-      [e.target.name]: e.target.value
+      [name]: value
     }));
+    
+    // Clear field error when user starts typing
+    if (errors[name]) {
+      setErrors(prev => ({
+        ...prev,
+        [name]: ''
+      }));
+    }
   };
 
-  const handleEmailLogin = (e: React.FormEvent) => {
+  const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Handle email/password login
-    console.log("Email login:", formData);
-    // Redirect to dashboard after successful login
-    window.location.href = "/dashboard";
+    setIsSubmitting(true);
+    setErrors({});
+    setMessage(null);
+
+    try {
+      const result = await login(formData);
+      
+      if (result.success) {
+        setMessage({ type: 'success', text: result.message });
+        // Redirect will happen automatically via useEffect
+      } else {
+        if (result.errors) {
+          setErrors(result.errors);
+        } else {
+          setMessage({ type: 'error', text: result.message });
+        }
+      }
+    } catch (error) {
+      setMessage({ type: 'error', text: 'An unexpected error occurred. Please try again.' });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleGoogleLogin = () => {
-    // Handle Google OAuth login
-    console.log("Google login");
-    // Redirect to dashboard after successful login
-    window.location.href = "/dashboard";
+    // TODO: Implement Google OAuth
+    setMessage({ type: 'error', text: 'Google login is not yet implemented.' });
   };
 
   return (
@@ -69,11 +111,28 @@ export default function LoginPage() {
           </CardHeader>
           
           <CardContent className="space-y-6">
+            {/* Message Display */}
+            {message && (
+              <div className={`p-4 rounded-xl flex items-center space-x-3 ${
+                message.type === 'success' 
+                  ? 'bg-green-50 text-green-800 border border-green-200' 
+                  : 'bg-red-50 text-red-800 border border-red-200'
+              }`}>
+                {message.type === 'success' ? (
+                  <CheckCircle className="w-5 h-5 flex-shrink-0" />
+                ) : (
+                  <AlertCircle className="w-5 h-5 flex-shrink-0" />
+                )}
+                <span className="text-sm font-medium">{message.text}</span>
+              </div>
+            )}
+
             {/* Google Login Button */}
             <Button 
               onClick={handleGoogleLogin}
               variant="outline" 
               className="w-full h-12 rounded-xl border-2 hover:bg-primary/5 hover:border-primary transition-colors"
+              disabled={isSubmitting}
             >
               <Chrome className="w-5 h-5 mr-3" />
               Continue with Google
@@ -104,10 +163,19 @@ export default function LoginPage() {
                     placeholder="Enter your email"
                     value={formData.email}
                     onChange={handleInputChange}
-                    className="pl-10 h-12 rounded-xl border-2 focus:border-primary"
+                    className={`pl-10 h-12 rounded-xl border-2 focus:border-primary ${
+                      errors.email ? 'border-red-500 focus:border-red-500' : ''
+                    }`}
                     required
+                    disabled={isSubmitting}
                   />
                 </div>
+                {errors.email && (
+                  <p className="text-sm text-red-600 flex items-center">
+                    <AlertCircle className="w-4 h-4 mr-1" />
+                    {errors.email}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -123,17 +191,27 @@ export default function LoginPage() {
                     placeholder="Enter your password"
                     value={formData.password}
                     onChange={handleInputChange}
-                    className="pl-10 pr-10 h-12 rounded-xl border-2 focus:border-primary"
+                    className={`pl-10 pr-10 h-12 rounded-xl border-2 focus:border-primary ${
+                      errors.password ? 'border-red-500 focus:border-red-500' : ''
+                    }`}
                     required
+                    disabled={isSubmitting}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-primary"
+                    disabled={isSubmitting}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+                {errors.password && (
+                  <p className="text-sm text-red-600 flex items-center">
+                    <AlertCircle className="w-4 h-4 mr-1" />
+                    {errors.password}
+                  </p>
+                )}
               </div>
 
               <div className="flex items-center justify-between">
@@ -154,9 +232,17 @@ export default function LoginPage() {
 
               <Button 
                 type="submit" 
-                className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 text-white font-medium"
+                className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 text-white font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled={isSubmitting}
               >
-                Sign In
+                {isSubmitting ? (
+                  <div className="flex items-center space-x-2">
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    <span>Signing In...</span>
+                  </div>
+                ) : (
+                  'Sign In'
+                )}
               </Button>
             </form>
 
